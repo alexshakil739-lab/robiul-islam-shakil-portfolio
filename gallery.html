@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Photo Gallery of Robiul Islam Shakil">
+  <title>Gallery | Robiul Islam Shakil</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    .gallery-item {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #172536;
+      aspect-ratio: 4 / 3;
+    }
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform .4s ease;
+    }
+    .gallery-item:hover img {
+      transform: scale(1.05);
+    }
+    .gallery-placeholder {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      color: #d9c18a;
+      text-align: center;
+      padding: 20px;
+    }
+    .gallery-placeholder span {
+      font-size: 32px;
+    }
+    .gallery-placeholder p {
+      font-size: 14px;
+    }
+    @media (max-width: 700px) {
+      .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+    }
+    @media (max-width: 420px) {
+      .gallery-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container nav-wrap">
+    <a class="logo" href="index.html">RIS<span>.</span></a>
+    <nav class="main-nav">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="publications.html">Publications</a>
+      <a href="broadcast.html">Broadcast</a>
+      <a href="achievements.html">Achievements</a>
+      <a class="active" href="gallery.html">Gallery</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="page-hero">
+    <div class="container">
+      <p class="eyebrow">A VISUAL JOURNEY</p>
+      <h1>Photo <span>Gallery</span></h1>
+      <p>
+        Moments from journalism, broadcasting, public speaking
+        and the experiences along the way.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+
+      <div class="section-heading">
+        <p class="eyebrow">SELECTED MOMENTS</p>
+        <h2>Through the Lens</h2>
+        <p>
+          কাজ, অভিজ্ঞতা ও স্মরণীয় মুহূর্তের নির্বাচিত আলোকচিত্র।
+        </p>
+      </div>
+
+      <div class="gallery-grid">
+
+        <div class="gallery-item">
+          <img src="images/robiul.jpg" alt="Robiul Islam Shakil">
+        </div>
+
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <span>◈</span>
+            <p>Journalism & Reporting</p>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <span>◈</span>
+            <p>News Presentation</p>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <span>◈</span>
+            <p>Public Speaking</p>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <span>◈</span>
+            <p>Awards & Recognition</p>
+          </div>
+        </div>
+
+        <div class="gallery-item">
+          <div class="gallery-placeholder">
+            <span>◈</span>
+            <p>Campus & Events</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <a class="logo" href="index.html">RIS<span>.</span></a>
+    <p>Journalist & Writer Digital Archive</p>
+    <p class="copyright">© 2026 Robiul Islam Shakil. All rights reserved.</p>
+  </div>
+</footer>
+
+</body>
+</html>
