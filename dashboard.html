@@ -55,6 +55,7 @@ button{cursor:pointer}
 #notice.ok{background:#e5f3e9;color:#236a3b}
 .empty{padding:25px;text-align:center;color:#7c8790;line-height:1.5}
 .file-name{font-size:12px;color:#6d7881;margin-top:6px;overflow-wrap:anywhere}
+.thumbnail-preview{display:block;max-width:260px;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-top:10px;background:#e9edf0;border:1px solid #ddd}
 @media(max-width:600px){
  .layout{padding:17px 11px}
  .panel{padding:13px}
@@ -135,21 +136,23 @@ const sections = {
    {name:"is_published",label:"Publish on Website",type:"checkbox"}
   ]
  },
+
  videos:{
   title:"Videos",
   hint:"YouTube, Facebook and uploaded videos",
   table:"videos",
   fields:[
-   {name:"title",label:"Video Title",type:"text",required:true},
+   {name:"title",label:"Video Title (Editable)",type:"text",required:true},
    {name:"description",label:"Description",type:"textarea",full:true},
    {name:"platform",label:"Video Platform",type:"select",options:["youtube","facebook","upload"]},
    {name:"video_url",label:"YouTube / Facebook URL",type:"url"},
    {name:"video_file",label:"Upload Video File",type:"file",bucket:"videos"},
-   {name:"thumbnail",label:"Thumbnail / Cover Image",type:"file",bucket:"covers"},
+   {name:"thumbnail",label:"Thumbnail / Cover Image",type:"thumbnail",bucket:"covers",full:true},
    {name:"category",label:"Category",type:"text"},
    {name:"is_published",label:"Publish on Website",type:"checkbox"}
   ]
  },
+
  gallery_albums:{
   title:"Photo Albums",
   hint:"Create and manage photo albums",
@@ -161,6 +164,7 @@ const sections = {
    {name:"is_published",label:"Publish on Website",type:"checkbox"}
   ]
  },
+
  gallery_photos:{
   title:"Gallery Photos",
   hint:"Upload photos and add captions",
@@ -173,6 +177,7 @@ const sections = {
    {name:"is_published",label:"Publish on Website",type:"checkbox"}
   ]
  },
+
  broadcasts:{
   title:"Broadcast & Presentation",
   hint:"News presentation, voiceovers, hosting and interviews",
@@ -187,6 +192,7 @@ const sections = {
    {name:"is_published",label:"Publish on Website",type:"checkbox"}
   ]
  },
+
  achievements:{
   title:"Achievements",
   hint:"Awards, recognition and achievements",
@@ -200,6 +206,7 @@ const sections = {
    {name:"is_published",label:"Publish on Website",type:"checkbox"}
   ]
  },
+
  media_files:{
   title:"Media Library",
   hint:"Upload and manage website media files",
@@ -216,6 +223,8 @@ const sections = {
 let current="articles";
 let editingId=null;
 let rows=[];
+let videoUrlChanged=false;
+let autoThumbnail="";
 
 function safe(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
@@ -233,6 +242,52 @@ function clearNotice(){
  $("notice").textContent="";
 }
 
+function detectYouTubeThumbnail(url){
+ if(!url) return "";
+
+ try{
+  const parsed=new URL(url);
+  let id="";
+
+  if(parsed.hostname==="youtu.be" || parsed.hostname.endsWith(".youtu.be")){
+   id=parsed.pathname.split("/").filter(Boolean)[0]||"";
+  }else if(
+   parsed.hostname==="youtube.com" ||
+   parsed.hostname.endsWith(".youtube.com")
+  ){
+   if(parsed.pathname==="/watch"){
+    id=parsed.searchParams.get("v")||"";
+   }else{
+    const match=parsed.pathname.match(/\/(embed|shorts|live)\/([^/?]+)/);
+    if(match) id=match[2];
+   }
+  }
+
+  if(/^[a-zA-Z0-9_-]{11}$/.test(id)){
+   return "https://img.youtube.com/vi/"+id+"/hqdefault.jpg";
+  }
+ }catch(error){}
+
+ return "";
+}
+
+function detectPlatform(url){
+ if(!url) return "";
+ try{
+  const host=new URL(url).hostname.toLowerCase();
+
+  if(host==="youtu.be"||host.endsWith(".youtube.com")||host==="youtube.com"){
+   return "youtube";
+  }
+
+  if(host==="fb.watch"||host.endsWith(".facebook.com")||host==="facebook.com"){
+   return "facebook";
+  }
+ }catch(error){}
+
+ return "";
+}
+
 function renderTabs(){
  $("tabs").innerHTML=Object.entries(sections).map(([key,s])=>
   `<button type="button" class="tab ${key===current?"active":""}" data-section="${key}">${safe(s.title)}</button>`
@@ -246,6 +301,8 @@ function renderTabs(){
 function switchSection(key){
  current=key;
  editingId=null;
+ videoUrlChanged=false;
+ autoThumbnail="";
  $("editor").classList.remove("show");
  clearNotice();
  $("sectionTitle").textContent=sections[key].title;
@@ -302,6 +359,9 @@ async function loadRecords(){
 
 function openEditor(id=null){
  editingId=id;
+ videoUrlChanged=false;
+ autoThumbnail="";
+
  const config=sections[current];
  const row=rows.find(item=>item.id===id)||{};
 
@@ -322,6 +382,21 @@ function openEditor(id=null){
     <label>${safe(field.label)}</label>
     <input type="file" name="${field.name}" ${field.required&&!id?"required":""}>
     <div class="hint">${value?"An existing file is saved. Choose another file to replace it.":"Choose a file to upload."}</div>
+   </div>`;
+  }
+
+  if(field.type==="thumbnail"){
+   return `<div class="field ${full}">
+    <label>${safe(field.label)}</label>
+    <input type="file" name="thumbnail_file" accept="image/*">
+    <input type="hidden" name="thumbnail_existing" value="${safe(value)}">
+    <img id="thumbnailPreview" class="thumbnail-preview"
+      src="${safe(value)}" alt="Thumbnail preview"
+      style="${value?"":"display:none"}">
+    <div class="hint" id="thumbnailHint">
+      YouTube: লিংক দিলেই Thumbnail আসবে। Facebook: নিজের Cover Image আপলোড করো।
+      চাইলে YouTube-এর Thumbnail-ও নিজের ছবি দিয়ে পরিবর্তন করতে পারবে।
+    </div>
    </div>`;
   }
 
@@ -349,8 +424,65 @@ function openEditor(id=null){
   </div>`;
  }).join("");
 
+ if(current==="videos"){
+  setupVideoFields(row);
+ }
+
  $("editor").classList.add("show");
  $("editor").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function setupVideoFields(row){
+ const form=$("recordForm");
+ const urlInput=form.elements.video_url;
+ const platformInput=form.elements.platform;
+ const preview=$("thumbnailPreview");
+ const hint=$("thumbnailHint");
+
+ urlInput.addEventListener("input",()=>{
+  videoUrlChanged=true;
+
+  const platform=detectPlatform(urlInput.value);
+  const generated=detectYouTubeThumbnail(urlInput.value);
+
+  if(platform){
+   platformInput.value=platform;
+  }
+
+  if(generated){
+   autoThumbnail=generated;
+   preview.src=generated;
+   preview.style.display="block";
+   hint.textContent="YouTube Thumbnail পাওয়া গেছে। চাইলে নিজের Cover Image দিয়ে পরিবর্তন করতে পারো।";
+  }else if(platform==="facebook"){
+   autoThumbnail="";
+   preview.removeAttribute("src");
+   preview.style.display="none";
+   hint.textContent="Facebook ভিডিওর জন্য নিজের Cover Image আপলোড করো।";
+  }else if(!urlInput.value.trim()){
+   autoThumbnail="";
+   preview.removeAttribute("src");
+   preview.style.display="none";
+   hint.textContent="YouTube: লিংক দিলেই Thumbnail আসবে। Facebook: নিজের Cover Image আপলোড করো।";
+  }
+ });
+
+ const fileInput=form.elements.thumbnail_file;
+
+ fileInput.addEventListener("change",()=>{
+  const file=fileInput.files[0];
+  if(!file) return;
+
+  if(!file.type.startsWith("image/")){
+   showNotice("Please select an image file for the thumbnail.",true);
+   fileInput.value="";
+   return;
+  }
+
+  preview.src=URL.createObjectURL(file);
+  preview.style.display="block";
+  hint.textContent="তোমার আপলোড করা Cover Image ব্যবহার করা হবে।";
+ });
 }
 
 async function uploadFile(file,bucket){
@@ -406,6 +538,26 @@ async function saveRecord(event){
      throw new Error(field.label+" is required.");
     }
    }
+   else if(field.type==="thumbnail"){
+    const file=form.elements.thumbnail_file.files[0];
+
+    if(file){
+     payload.thumbnail=await uploadFile(file,"covers");
+    }else if(videoUrlChanged){
+     const url=form.elements.video_url.value.trim();
+     const platform=detectPlatform(url);
+
+     if(platform==="youtube"){
+      const generated=detectYouTubeThumbnail(url);
+      if(!generated) throw new Error("YouTube Thumbnail পাওয়া যায়নি। অন্য লিংক চেষ্টা করো অথবা Cover Image আপলোড করো।");
+      payload.thumbnail=generated;
+     }else{
+      payload.thumbnail=null;
+     }
+    }else{
+     payload.thumbnail=existing.thumbnail||null;
+    }
+   }
    else if(field.type==="number"){
     payload[field.name]=input.value===""?0:Number(input.value);
    }
@@ -420,11 +572,29 @@ async function saveRecord(event){
    }
   }
 
+  if(current==="videos"){
+   const url=form.elements.video_url.value.trim();
+   const detected=detectPlatform(url);
+
+   if(detected){
+    payload.platform=detected;
+   }
+
+   if(payload.platform==="youtube"&&url&&!payload.thumbnail){
+    const generated=detectYouTubeThumbnail(url);
+    if(generated) payload.thumbnail=generated;
+   }
+  }
+
   if(current==="articles"){
    if(!payload.slug&&payload.title){
     payload.slug=payload.title.toLowerCase().trim()
      .replace(/[^a-z0-9]+/g,"-")
      .replace(/^-|-$/g,"");
+
+    if(!payload.slug){
+     payload.slug="article-"+Date.now();
+    }
    }
 
    if(payload.is_published&&!existing.published_at){
@@ -454,6 +624,8 @@ async function saveRecord(event){
   showNotice(editingId?"Updated successfully.":"Saved successfully.");
   $("editor").classList.remove("show");
   editingId=null;
+  videoUrlChanged=false;
+  autoThumbnail="";
   await loadRecords();
 
  }catch(error){
@@ -517,6 +689,8 @@ $("addBtn").addEventListener("click",()=>{
 $("cancelBtn").addEventListener("click",()=>{
  $("editor").classList.remove("show");
  editingId=null;
+ videoUrlChanged=false;
+ autoThumbnail="";
 });
 
 $("recordForm").addEventListener("submit",saveRecord);
