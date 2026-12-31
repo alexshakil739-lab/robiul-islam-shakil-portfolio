@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101d2b">
+<title>Publications | Robiul Islam Shakil</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.publication-intro{max-width:700px;margin-bottom:35px}
+.publication-intro p{font-family:var(--bn);font-size:14px;line-height:2;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:30px}
+.filter-btn{background:white;border:1px solid var(--line);padding:11px 17px;color:var(--muted);font-size:10px;cursor:pointer}
+.filter-btn.active,.filter-btn:hover{background:var(--navy);border-color:var(--navy);color:white}
+.publication-list{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.publication-card{background:white;border:1px solid var(--line);padding:27px;transition:.25s;display:flex;flex-direction:column;min-height:260px}
+.publication-card:hover{border-color:var(--gold);transform:translateY(-4px)}
+.publication-card[hidden]{display:none}
+.category{color:var(--gold);font-size:9px;letter-spacing:2px;font-weight:700;text-transform:uppercase}
+.publication-card h2{font-family:var(--bn-serif);font-size:21px;line-height:1.7;color:var(--navy);margin:17px 0}
+.publication-card .description{font-family:var(--bn);font-size:12px;color:var(--muted);line-height:1.9}
+.publication-meta{border-top:1px solid var(--line);padding-top:15px;margin-top:auto;color:var(--muted);font-size:10px}
+.read-link{display:inline-block;color:var(--navy);font-size:10px;font-weight:700;letter-spacing:1px;margin-top:15px}
+.archive-note{margin-top:35px;padding:25px;background:#efede7;border-left:3px solid var(--gold)}
+.archive-note p{font-family:var(--bn);font-size:12px;color:#626d75;line-height:2}
+@media(max-width:600px){.publication-list{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="container nav">
+<a class="brand" href="index.html">RIS<span>.</span></a>
+<button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+<nav class="nav-links" id="navLinks">
+<a href="index.html">HOME</a>
+<a href="about.html">ABOUT</a>
+<a class="active" href="publications.html">PUBLICATIONS</a>
+<a href="broadcast.html">BROADCAST</a>
+<a href="achievements.html">ACHIEVEMENTS</a>
+<a href="gallery.html">GALLERY</a>
+<a class="contact-link" href="contact.html">CONTACT</a>
+</nav>
+</div>
+</header>
+
+<main>
+<section class="page-hero">
+<div class="container">
+<div class="eyebrow">WRITING & JOURNALISM ARCHIVE</div>
+<h1>Publications.</h1>
+<p>A selected collection of news reports, feature stories, columns and analytical writings.</p>
+</div>
+</section>
+
+<section class="section">
+<div class="container">
+<div class="publication-intro">
+<div class="eyebrow">SELECTED WORKS</div>
+<h2 style="font-family:var(--bn-serif);font-size:28px;color:var(--navy);margin:12px 0">প্রকাশিত লেখা ও সাংবাদিকতা</h2>
+<p>বিভিন্ন জাতীয় পত্রিকা ও গণমাধ্যমে প্রকাশিত সংবাদ, ফিচার, কলাম এবং বিশ্লেষণধর্মী লেখার নির্বাচিত সংগ্রহ। প্রতিটি লেখার মূল প্রকাশনা দেখতে সংশ্লিষ্ট লিংকে প্রবেশ করুন।</p>
+</div>
+
+<div class="filters">
+<button class="filter-btn active" data-filter="all">ALL PUBLICATIONS</button>
+<button class="filter-btn" data-filter="news">NEWS & REPORTS</button>
+<button class="filter-btn" data-filter="feature">FEATURES</button>
+<button class="filter-btn" data-filter="column">COLUMNS & ANALYSIS</button>
+</div>
+
+<div class="publication-list">
+
+<article class="publication-card" data-category="feature">
+<span class="category">FEATURE</span>
+<h2>অস্ত্র হাতে নয়, স্টেথোস্কোপ হাতে যুদ্ধ করেছিলেন সেতারা বেগমরা</h2>
+<p class="description">মুক্তিযুদ্ধের সময় চিকিৎসাসেবায় নিয়োজিত নারীদের অবদান ও সেতারা বেগমের ভূমিকা নিয়ে ফিচার।</p>
+<div class="publication-meta">Publication: [Newspaper] · Date: [Publication date]</div>
+<a class="read-link" href="#" target="_blank">READ ORIGINAL ARTICLE ↗</a>
+</article>
+
+<article class="publication-card" data-category="feature">
+<span class="category">FEATURE</span>
+<h2>প্রতিষ্ঠার দুই দশকেও বিদেশি শিক্ষার্থী নেই নজরুল বিশ্ববিদ্যালয়ে</h2>
+<p class="description">জাতীয় কবি কাজী নজরুল ইসলাম বিশ্ববিদ্যালয়ে বিদেশি শিক্ষার্থী ভর্তি না হওয়ার বিষয় নিয়ে প্রতিবেদনধর্মী ফিচার।</p>
+<div class="publication-meta">Publication: [Newspaper] · Date: [Publication date]</div>
+<a class="read-link" href="#" target="_blank">READ ORIGINAL ARTICLE ↗</a>
+</article>
+
+<article class="publication-card" data-category="news">
+<span class="category">NEWS & REPORTS</span>
+<h2>প্রকাশিত সংবাদের শিরোনাম এখানে যুক্ত করুন</h2>
+<p class="description">সংবাদের বিষয়বস্তুর সংক্ষিপ্ত পরিচিতি এখানে লিখুন।</p>
+<div class="publication-meta">Publication: Asia Post · Date: [Publication date]</div>
+<a class="read-link" href="#" target="_blank">READ ORIGINAL ARTICLE ↗</a>
+</article>
+
+<article class="publication-card" data-category="column">
+<span class="category">COLUMNS & ANALYSIS</span>
+<h2>প্রকাশিত কলাম বা মতামতধর্মী লেখার শিরোনাম</h2>
+<p class="description">লেখাটির মূল বিষয় ও আলোচনার সংক্ষিপ্ত বিবরণ এখানে যুক্ত করুন।</p>
+<div class="publication-meta">Publication: [Newspaper] · Date: [Publication date]</div>
+<a class="read-link" href="#" target="_blank">READ ORIGINAL ARTICLE ↗</a>
+</article>
+
+</div>
+
+<div class="archive-note">
+<p>এই আর্কাইভে নির্বাচিত প্রকাশনা সংরক্ষিত হচ্ছে। নতুন লেখা প্রকাশিত হলে শিরোনাম, প্রকাশনার নাম, তারিখ ও মূল লিংক যুক্ত করা হবে।</p>
+</div>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="container footer-inner">
+<div class="footer-brand">Robiul Islam Shakil.</div>
+<div>Journalist · Writer · News Presenter · Analyst</div>
+<div>© <span id="year"></span> All Rights Reserved.</div>
+</div>
+</footer>
+
+<script>
+const menuBtn=document.getElementById("menuBtn");
+const navLinks=document.getElementById("navLinks");
+menuBtn.addEventListener("click",()=>{
+navLinks.classList.toggle("open");
+menuBtn.textContent=navLinks.classList.contains("open")?"×":"☰";
+});
+document.querySelectorAll(".nav-links a").forEach(a=>{
+a.addEventListener("click",()=>{
+navLinks.classList.remove("open");
+menuBtn.textContent="☰";
+});
+});
+document.querySelectorAll(".filter-btn").forEach(btn=>{
+btn.addEventListener("click",()=>{
+document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+const filter=btn.dataset.filter;
+document.querySelectorAll(".publication-card").forEach(card=>{
+card.hidden=filter!=="all"&&card.dataset.category!==filter;
+});
+});
+});
+document.getElementById("year").textContent=new Date().getFullYear();
+</script>
+</body>
+</html>
