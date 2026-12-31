@@ -1,0 +1,263 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101d2b">
+  <title>Admin Login | RIS Digital Archive</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #101d2b;
+      color: #f5f1e9;
+      font-family: 'DM Sans', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 430px;
+      background: #172738;
+      border: 1px solid rgba(207,173,112,.25);
+      border-radius: 18px;
+      padding: 36px 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+    }
+
+    .logo {
+      text-align: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 40px;
+      font-weight: 700;
+      margin-bottom: 26px;
+    }
+
+    .logo span { color: #d4b477; }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 25px;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #aab5c0;
+      font-size: 13px;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: #d7dce2;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 18px;
+      border-radius: 8px;
+      border: 1px solid #344658;
+      background: #101d2b;
+      color: white;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus { border-color: #d4b477; }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+
+    .login-btn {
+      background: #d4b477;
+      color: #101d2b;
+    }
+
+    .github-btn {
+      background: #f5f1e9;
+      color: #172738;
+      margin-top: 18px;
+    }
+
+    .forgot {
+      display: block;
+      text-align: right;
+      color: #d4b477;
+      font-size: 12px;
+      text-decoration: none;
+      margin-top: -7px;
+      margin-bottom: 16px;
+    }
+
+    .divider {
+      text-align: center;
+      color: #8795a3;
+      font-size: 12px;
+      margin-top: 20px;
+    }
+
+    #message {
+      color: #e9c98f;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 17px;
+      line-height: 1.5;
+    }
+
+    button:disabled { opacity: .6; cursor: wait; }
+  </style>
+</head>
+
+<body>
+  <main class="login-card">
+    <div class="logo">RIS<span>.</span></div>
+
+    <h1>Welcome Back</h1>
+    <p class="subtitle">ADMINISTRATOR ACCESS</p>
+
+    <form id="loginForm">
+      <label for="email">Email Address</label>
+      <input id="email" type="email" placeholder="Enter your email" required autocomplete="email">
+
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+
+      <a href="#" class="forgot" id="forgotPassword">Forgot Password?</a>
+
+      <button class="login-btn" id="loginButton" type="submit">
+        Sign In with Email
+      </button>
+    </form>
+
+    <div class="divider">OR CONTINUE WITH</div>
+
+    <button class="github-btn" id="githubButton" type="button">
+      Continue with GitHub
+    </button>
+
+    <p id="message" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+
+  <script>
+    const client = window.supabaseClient;
+    const message = document.getElementById('message');
+    const loginButton = document.getElementById('loginButton');
+
+    function showMessage(text) {
+      message.textContent = text;
+    }
+
+    async function checkAdmin() {
+      const { data: { user } } = await client.auth.getUser();
+
+      if (!user) return false;
+
+      const { data, error } = await client.rpc('is_admin');
+
+      if (error || data !== true) {
+        await client.auth.signOut();
+        showMessage('This account is not authorized as an administrator.');
+        return false;
+      }
+
+      window.location.replace('dashboard.html');
+      return true;
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      loginButton.disabled = true;
+      showMessage('Signing in...');
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      const { error } = await client.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        showMessage(error.message);
+        loginButton.disabled = false;
+        return;
+      }
+
+      const allowed = await checkAdmin();
+
+      if (!allowed) loginButton.disabled = false;
+    });
+
+    document.getElementById('githubButton').addEventListener('click', async () => {
+      showMessage('Connecting to GitHub...');
+
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'github',
+        options: {
+          redirectTo: window.location.origin + '/admin.html'
+        }
+      });
+
+      if (error) showMessage(error.message);
+    });
+
+    document.getElementById('forgotPassword').addEventListener('click', async (e) => {
+      e.preventDefault();
+
+      const email = document.getElementById('email').value.trim();
+
+      if (!email) {
+        showMessage('Please enter your email address first.');
+        return;
+      }
+
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + '/admin.html'
+      });
+
+      showMessage(error
+        ? error.message
+        : 'If this email is registered, a password reset link will be sent.');
+    });
+
+    async function initialize() {
+      if (!client) {
+        showMessage('Connection error. Please check Supabase configuration.');
+        return;
+      }
+
+      const { data: { session } } = await client.auth.getSession();
+
+      if (session) await checkAdmin();
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
