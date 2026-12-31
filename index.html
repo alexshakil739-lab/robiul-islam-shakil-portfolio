@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +8,7 @@
 <meta name="description" content="Robiul Islam Shakil is a journalist, writer, news presenter and analyst. Explore his professional portfolio and digital archive.">
 <title>Robiul Islam Shakil | Journalist & Writer</title>
 <link rel="stylesheet" href="css/style.css">
+
 <style>
 .hero{background:var(--navy);color:#fff;overflow:hidden}
 .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:55px;min-height:620px;padding:55px 0}
@@ -43,6 +45,9 @@
 .pub-card h3{font-family:var(--bn-serif);font-size:18px;line-height:1.7;color:var(--navy);margin:17px 0}
 .pub-card p{font-size:10px;color:var(--muted)}
 .pub-card a{display:inline-block;margin-top:18px;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--navy)}
+.pub-card h3 a{margin:0;font:inherit;letter-spacing:normal;color:inherit;text-decoration:none}
+.pub-card h3 a:hover{color:var(--gold)}
+.pub-loading,.pub-empty,.pub-error{grid-column:1/-1;padding:30px;border:1px solid var(--line);text-align:center;color:var(--muted);font-family:var(--bn);font-size:13px;line-height:2}
 .work-section{background:var(--navy);color:white}
 .work-section h2{font-family:var(--display);font-size:40px;font-weight:500;margin:12px 0}
 .work-section .lead{font-size:13px;color:#c1cbd2;max-width:520px}
@@ -55,6 +60,7 @@
 .home-contact{display:flex;justify-content:space-between;align-items:center;gap:25px}
 .home-contact h2{font-family:var(--display);font-size:38px;font-weight:500;color:var(--navy)}
 .home-contact p{font-family:var(--bn);font-size:13px;color:var(--muted);margin-top:8px}
+
 @media(max-width:800px){
 .hero-grid{grid-template-columns:1fr;gap:35px;padding:65px 0}
 .hero-photo-frame{height:420px;width:min(85%,380px)}
@@ -76,6 +82,7 @@
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -95,6 +102,7 @@
 </header>
 
 <main>
+
 <section class="hero">
 <div class="container hero-grid">
 <div>
@@ -151,26 +159,11 @@
 </div>
 <a href="publications.html" class="text-link">VIEW ALL PUBLICATIONS ↗</a>
 </div>
-<div class="pub-grid">
-<article class="pub-card">
-<small>FEATURE</small>
-<h3>অস্ত্র হাতে নয়, স্টেথোস্কোপ হাতে যুদ্ধ করেছিলেন সেতারা বেগমরা</h3>
-<p>Publication: [Newspaper] · [Date]</p>
-<a href="publications.html">EXPLORE ↗</a>
-</article>
-<article class="pub-card">
-<small>FEATURE</small>
-<h3>প্রতিষ্ঠার দুই দশকেও বিদেশি শিক্ষার্থী নেই নজরুল বিশ্ববিদ্যালয়ে</h3>
-<p>Publication: [Newspaper] · [Date]</p>
-<a href="publications.html">EXPLORE ↗</a>
-</article>
-<article class="pub-card">
-<small>NEWS & REPORTS</small>
-<h3>নির্বাচিত সংবাদ ও ক্যাম্পাস প্রতিবেদন</h3>
-<p>Publication: Asia Post · [Date]</p>
-<a href="publications.html">EXPLORE ↗</a>
-</article>
+
+<div class="pub-grid" id="recentWorks">
+<div class="pub-loading">সর্বশেষ প্রকাশিত লেখাগুলো লোড হচ্ছে...</div>
 </div>
+
 </div>
 </section>
 
@@ -200,6 +193,7 @@
 <a href="contact.html" class="btn">CONTACT ME ↗</a>
 </div>
 </section>
+
 </main>
 
 <footer>
@@ -210,20 +204,120 @@
 </div>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
 <script>
 const menuBtn=document.getElementById("menuBtn");
 const navLinks=document.getElementById("navLinks");
+
 menuBtn.addEventListener("click",()=>{
-navLinks.classList.toggle("open");
-menuBtn.textContent=navLinks.classList.contains("open")?"×":"☰";
+  navLinks.classList.toggle("open");
+  menuBtn.textContent=navLinks.classList.contains("open")?"×":"☰";
 });
+
 document.querySelectorAll(".nav-links a").forEach(a=>{
-a.addEventListener("click",()=>{
-navLinks.classList.remove("open");
-menuBtn.textContent="☰";
+  a.addEventListener("click",()=>{
+    navLinks.classList.remove("open");
+    menuBtn.textContent="☰";
+  });
 });
-});
+
 document.getElementById("year").textContent=new Date().getFullYear();
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  })[char]);
+}
+
+function formatPublicationDate(dateValue){
+  if(!dateValue) return "";
+  const date=new Date(dateValue);
+  if(Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("bn-BD",{
+    day:"numeric",
+    month:"long",
+    year:"numeric"
+  });
+}
+
+function displayCategory(category){
+  const categories={
+    feature:"FEATURE",
+    news:"NEWS & REPORTS",
+    column:"COLUMN",
+    opinion:"OPINION",
+    analysis:"ANALYSIS",
+    interview:"INTERVIEW"
+  };
+  return categories[String(category || "").toLowerCase()] ||
+    escapeHTML(category || "PUBLICATION");
+}
+
+async function loadRecentWorks(){
+  const container=document.getElementById("recentWorks");
+
+  try{
+    if(!window.supabaseClient){
+      throw new Error("Supabase client was not initialized.");
+    }
+
+    const {data,error}=await window.supabaseClient
+      .from("articles")
+      .select("id,title,category,publication_name,publication_date,published_at")
+      .eq("is_published",true)
+      .order("published_at",{ascending:false})
+      .limit(3);
+
+    if(error) throw error;
+
+    if(!data || data.length===0){
+      container.innerHTML=`
+        <div class="pub-empty">
+          এখনো কোনো লেখা প্রকাশিত হয়নি। নতুন লেখা প্রকাশিত হলে এখানে দেখা যাবে।
+        </div>`;
+      return;
+    }
+
+    container.innerHTML=data.map(article=>{
+      const title=escapeHTML(article.title);
+      const publication=escapeHTML(article.publication_name || "Digital Archive");
+      const date=formatPublicationDate(
+        article.publication_date || article.published_at
+      );
+      const meta=[publication,date].filter(Boolean).join(" · ");
+
+      return `
+        <article class="pub-card">
+          <small>${displayCategory(article.category)}</small>
+          <h3>
+            <a href="article.html?id=${encodeURIComponent(article.id)}">
+              ${title}
+            </a>
+          </h3>
+          <p>${meta}</p>
+          <a href="article.html?id=${encodeURIComponent(article.id)}">
+            READ ARTICLE ↗
+          </a>
+        </article>`;
+    }).join("");
+
+  }catch(error){
+    console.error("Recent works loading error:",error);
+    container.innerHTML=`
+      <div class="pub-error">
+        লেখাগুলো এই মুহূর্তে লোড করা যাচ্ছে না। অনুগ্রহ করে Publications পেজে দেখুন।
+      </div>`;
+  }
+}
+
+loadRecentWorks();
 </script>
+
 </body>
 </html>
