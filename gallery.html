@@ -5,61 +5,248 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Photo Gallery of Robiul Islam Shakil">
+  <meta name="theme-color" content="#101d2b">
   <title>Gallery | Robiul Islam Shakil</title>
   <link rel="stylesheet" href="css/style.css">
+
   <style>
-    .gallery-grid {
+    .album-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 22px;
     }
-    .gallery-item {
-      position: relative;
+
+    .album-card {
+      border: 1px solid var(--line);
+      background: #fff;
       overflow: hidden;
-      border-radius: 12px;
-      background: #172536;
-      aspect-ratio: 4 / 3;
+      cursor: pointer;
+      transition: .25s;
     }
-    .gallery-item img {
+
+    .album-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-4px);
+    }
+
+    .album-cover {
       width: 100%;
-      height: 100%;
+      aspect-ratio: 4 / 3;
       object-fit: cover;
       display: block;
-      transition: transform .4s ease;
+      background: #172536;
     }
-    .gallery-item:hover img {
-      transform: scale(1.05);
-    }
-    .gallery-placeholder {
-      height: 100%;
+
+    .album-no-image {
+      aspect-ratio: 4 / 3;
+      background: #172536;
+      color: #d9c18a;
       display: flex;
       align-items: center;
       justify-content: center;
-      flex-direction: column;
-      gap: 12px;
-      color: #d9c18a;
+      font-size: 42px;
+    }
+
+    .album-info {
+      padding: 22px;
+    }
+
+    .album-info small {
+      color: var(--gold);
+      font-size: 9px;
+      letter-spacing: 2px;
+      font-weight: 700;
+    }
+
+    .album-info h3 {
+      font-family: var(--bn-serif);
+      color: var(--navy);
+      font-size: 19px;
+      line-height: 1.6;
+      margin: 12px 0 8px;
+    }
+
+    .album-info p {
+      font-family: var(--bn);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.9;
+    }
+
+    .album-open {
+      display: inline-block;
+      margin-top: 15px;
+      color: var(--navy);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .gallery-status {
+      grid-column: 1 / -1;
+      padding: 35px 20px;
       text-align: center;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-family: var(--bn);
+      font-size: 13px;
+      line-height: 2;
+    }
+
+    .album-detail {
+      display: none;
+    }
+
+    .album-detail.active {
+      display: block;
+    }
+
+    .album-grid.hidden {
+      display: none;
+    }
+
+    .album-detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .album-detail-header h2 {
+      font-family: var(--bn-serif);
+      font-size: 25px;
+      color: var(--navy);
+      margin-bottom: 7px;
+    }
+
+    .album-detail-header p {
+      font-family: var(--bn);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .back-button {
+      background: var(--navy);
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .photo-item {
+      position: relative;
+      overflow: hidden;
+      background: #172536;
+      aspect-ratio: 4 / 3;
+      cursor: pointer;
+    }
+
+    .photo-item img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      transition: transform .4s;
+    }
+
+    .photo-item:hover img {
+      transform: scale(1.06);
+    }
+
+    .photo-caption {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 25px 12px 12px;
+      color: white;
+      font-family: var(--bn);
+      font-size: 11px;
+      background: linear-gradient(transparent, rgba(0,0,0,.75));
+    }
+
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0,0,0,.94);
+      align-items: center;
+      justify-content: center;
       padding: 20px;
     }
-    .gallery-placeholder span {
-      font-size: 32px;
+
+    .lightbox.active {
+      display: flex;
     }
-    .gallery-placeholder p {
-      font-size: 14px;
+
+    .lightbox-content {
+      max-width: 1000px;
+      width: 100%;
+      text-align: center;
     }
-    @media (max-width: 700px) {
-      .gallery-grid {
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 78vh;
+      object-fit: contain;
+    }
+
+    .lightbox-caption {
+      color: white;
+      font-family: var(--bn);
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 18px;
+      right: 22px;
+      color: white;
+      background: none;
+      border: none;
+      font-size: 35px;
+      cursor: pointer;
+    }
+
+    @media(max-width:800px) {
+      .album-grid,
+      .photo-grid {
         grid-template-columns: repeat(2, 1fr);
-        gap: 12px;
       }
     }
-    @media (max-width: 420px) {
-      .gallery-grid {
+
+    @media(max-width:560px) {
+      .album-grid,
+      .photo-grid {
         grid-template-columns: 1fr;
+        gap: 15px;
+      }
+
+      .album-detail-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .album-detail-header h2 {
+        font-size: 22px;
       }
     }
   </style>
 </head>
+
 <body>
 
 <header class="site-header">
@@ -93,68 +280,332 @@
   <section class="section">
     <div class="container">
 
-      <div class="section-heading">
-        <p class="eyebrow">SELECTED MOMENTS</p>
-        <h2>Through the Lens</h2>
-        <p>
-          কাজ, অভিজ্ঞতা ও স্মরণীয় মুহূর্তের নির্বাচিত আলোকচিত্র।
-        </p>
-      </div>
+      <div id="albumView">
 
-      <div class="gallery-grid">
-
-        <div class="gallery-item">
-          <img src="images/robiul.jpg" alt="Robiul Islam Shakil">
+        <div class="section-heading">
+          <p class="eyebrow">SELECTED MOMENTS</p>
+          <h2>Through the Lens</h2>
+          <p>
+            কাজ, অভিজ্ঞতা ও স্মরণীয় মুহূর্তের নির্বাচিত আলোকচিত্র।
+          </p>
         </div>
 
-        <div class="gallery-item">
-          <div class="gallery-placeholder">
-            <span>◈</span>
-            <p>Journalism & Reporting</p>
-          </div>
-        </div>
-
-        <div class="gallery-item">
-          <div class="gallery-placeholder">
-            <span>◈</span>
-            <p>News Presentation</p>
-          </div>
-        </div>
-
-        <div class="gallery-item">
-          <div class="gallery-placeholder">
-            <span>◈</span>
-            <p>Public Speaking</p>
-          </div>
-        </div>
-
-        <div class="gallery-item">
-          <div class="gallery-placeholder">
-            <span>◈</span>
-            <p>Awards & Recognition</p>
-          </div>
-        </div>
-
-        <div class="gallery-item">
-          <div class="gallery-placeholder">
-            <span>◈</span>
-            <p>Campus & Events</p>
+        <div class="album-grid" id="albumGrid">
+          <div class="gallery-status">
+            ফটো অ্যালবামগুলো লোড হচ্ছে...
           </div>
         </div>
 
       </div>
+
+      <div class="album-detail" id="albumDetail">
+
+        <div class="album-detail-header">
+          <div>
+            <p class="eyebrow">PHOTO COLLECTION</p>
+            <h2 id="albumTitle"></h2>
+            <p id="albumDescription"></p>
+          </div>
+
+          <button class="back-button" id="backToAlbums">
+            ← ALL ALBUMS
+          </button>
+        </div>
+
+        <div class="photo-grid" id="photoGrid">
+          <div class="gallery-status">
+            ছবিগুলো লোড হচ্ছে...
+          </div>
+        </div>
+
+      </div>
+
     </div>
   </section>
 
 </main>
 
+<div class="lightbox" id="lightbox" role="dialog"
+     aria-modal="true" aria-label="Photo viewer">
+
+  <button class="lightbox-close" id="closeLightbox"
+          aria-label="Close image">&times;</button>
+
+  <div class="lightbox-content">
+    <img id="lightboxImage" src="" alt="">
+    <p class="lightbox-caption" id="lightboxCaption"></p>
+  </div>
+
+</div>
+
 <footer class="site-footer">
   <div class="container">
     <a class="logo" href="index.html">RIS<span>.</span></a>
     <p>Journalist & Writer Digital Archive</p>
-    <p class="copyright">© 2026 Robiul Islam Shakil. All rights reserved.</p>
+    <p class="copyright">© <span id="year"></span> Robiul Islam Shakil. All rights reserved.</p>
   </div>
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+document.getElementById("year").textContent = new Date().getFullYear();
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+function safeImageURL(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol)
+      ? url.href
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+const albumGrid = document.getElementById("albumGrid");
+const albumView = document.getElementById("albumView");
+const albumDetail = document.getElementById("albumDetail");
+const photoGrid = document.getElementById("photoGrid");
+
+async function loadAlbums() {
+  try {
+    if (!window.supabaseClient) {
+      throw new Error("Supabase client was not initialized.");
+    }
+
+    const { data, error } = await window.supabaseClient
+      .from("gallery_albums")
+      .select("id,title,description,cover_image,created_at")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      albumGrid.innerHTML = `
+        <div class="gallery-status">
+          এখনো কোনো ফটো অ্যালবাম প্রকাশ করা হয়নি।
+          নতুন অ্যালবাম যুক্ত হলে এখানে দেখা যাবে।
+        </div>`;
+      return;
+    }
+
+    albumGrid.innerHTML = data.map(album => {
+      const title = escapeHTML(album.title);
+      const description = escapeHTML(album.description || "");
+      const cover = safeImageURL(album.cover_image);
+
+      return `
+        <article class="album-card"
+          data-album-id="${escapeHTML(album.id)}"
+          tabindex="0"
+          role="button"
+          aria-label="Open ${title}">
+
+          ${cover
+            ? `<img class="album-cover"
+                    src="${escapeHTML(cover)}"
+                    alt="${title}"
+                    loading="lazy">`
+            : `<div class="album-no-image">◈</div>`
+          }
+
+          <div class="album-info">
+            <small>PHOTO ALBUM</small>
+            <h3>${title}</h3>
+            <p>${description || "স্মরণীয় মুহূর্তের নির্বাচিত আলোকচিত্র।"}</p>
+            <span class="album-open">VIEW ALBUM ↗</span>
+          </div>
+
+        </article>
+      `;
+    }).join("");
+
+  } catch (error) {
+    console.error("Album loading error:", error);
+
+    albumGrid.innerHTML = `
+      <div class="gallery-status">
+        অ্যালবামগুলো এই মুহূর্তে লোড করা যাচ্ছে না।
+        অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।
+      </div>`;
+  }
+}
+
+async function openAlbum(albumId) {
+  albumView.style.display = "none";
+  albumDetail.classList.add("active");
+
+  document.getElementById("albumTitle").textContent = "Loading...";
+  document.getElementById("albumDescription").textContent = "";
+  photoGrid.innerHTML = `
+    <div class="gallery-status">ছবিগুলো লোড হচ্ছে...</div>`;
+
+  try {
+    const db = window.supabaseClient;
+
+    const { data: album, error: albumError } = await db
+      .from("gallery_albums")
+      .select("id,title,description")
+      .eq("id", albumId)
+      .eq("is_published", true)
+      .single();
+
+    if (albumError) throw albumError;
+
+    document.getElementById("albumTitle").textContent = album.title;
+    document.getElementById("albumDescription").textContent =
+      album.description || "";
+
+    const { data: photos, error } = await db
+      .from("gallery_photos")
+      .select("id,image_url,caption,sort_order")
+      .eq("album_id", albumId)
+      .eq("is_published", true)
+      .order("sort_order", { ascending: true });
+
+    if (error) throw error;
+
+    if (!photos || photos.length === 0) {
+      photoGrid.innerHTML = `
+        <div class="gallery-status">
+          এই অ্যালবামে এখনো কোনো ছবি প্রকাশ করা হয়নি।
+        </div>`;
+      return;
+    }
+
+    const validPhotos = photos.filter(photo =>
+      safeImageURL(photo.image_url)
+    );
+
+    if (validPhotos.length === 0) {
+      photoGrid.innerHTML = `
+        <div class="gallery-status">
+          এই অ্যালবামে প্রদর্শনের মতো কোনো ছবি পাওয়া যায়নি।
+        </div>`;
+      return;
+    }
+
+    photoGrid.innerHTML = validPhotos.map(photo => {
+      const url = escapeHTML(safeImageURL(photo.image_url));
+      const caption = escapeHTML(photo.caption || "");
+
+      return `
+        <div class="photo-item"
+          data-photo-url="${url}"
+          data-photo-caption="${caption}"
+          tabindex="0"
+          role="button"
+          aria-label="View photo">
+
+          <img src="${url}"
+               alt="${caption || "Gallery photo"}"
+               loading="lazy">
+
+          ${caption
+            ? `<div class="photo-caption">${caption}</div>`
+            : ""
+          }
+        </div>
+      `;
+    }).join("");
+
+  } catch (error) {
+    console.error("Photo loading error:", error);
+
+    photoGrid.innerHTML = `
+      <div class="gallery-status">
+        ছবিগুলো লোড করা যাচ্ছে না। অনুগ্রহ করে আবার চেষ্টা করুন।
+      </div>`;
+  }
+}
+
+albumGrid.addEventListener("click", event => {
+  const card = event.target.closest(".album-card");
+  if (card) openAlbum(card.dataset.albumId);
+});
+
+albumGrid.addEventListener("keydown", event => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+
+  const card = event.target.closest(".album-card");
+  if (card) {
+    event.preventDefault();
+    openAlbum(card.dataset.albumId);
+  }
+});
+
+document.getElementById("backToAlbums").addEventListener("click", () => {
+  albumDetail.classList.remove("active");
+  albumView.style.display = "block";
+});
+
+const lightbox = document.getElementById("lightbox");
+const lightboxImage = document.getElementById("lightboxImage");
+const lightboxCaption = document.getElementById("lightboxCaption");
+
+function showLightbox(url, caption) {
+  lightboxImage.src = url;
+  lightboxImage.alt = caption || "Gallery photo";
+  lightboxCaption.textContent = caption || "";
+  lightbox.classList.add("active");
+  document.body.style.overflow = "hidden";
+}
+
+function closeLightbox() {
+  lightbox.classList.remove("active");
+  lightboxImage.src = "";
+  document.body.style.overflow = "";
+}
+
+photoGrid.addEventListener("click", event => {
+  const item = event.target.closest(".photo-item");
+  if (!item) return;
+
+  showLightbox(
+    item.dataset.photoUrl,
+    item.dataset.photoCaption
+  );
+});
+
+photoGrid.addEventListener("keydown", event => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+
+  const item = event.target.closest(".photo-item");
+  if (!item) return;
+
+  event.preventDefault();
+
+  showLightbox(
+    item.dataset.photoUrl,
+    item.dataset.photoCaption
+  );
+});
+
+document.getElementById("closeLightbox")
+  .addEventListener("click", closeLightbox);
+
+lightbox.addEventListener("click", event => {
+  if (event.target === lightbox) closeLightbox();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeLightbox();
+});
+
+loadAlbums();
+</script>
 
 </body>
 </html>
