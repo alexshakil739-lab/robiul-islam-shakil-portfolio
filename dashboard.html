@@ -167,11 +167,11 @@ const sections = {
 
  gallery_photos:{
   title:"Gallery Photos",
-  hint:"Upload photos and add captions",
+  hint:"একটি অ্যালবামে একসঙ্গে একাধিক ছবি যোগ করো",
   table:"gallery_photos",
   fields:[
-   {name:"album_id",label:"Album ID (optional)",type:"text"},
-   {name:"image_url",label:"Photo File",type:"file",bucket:"images",required:true},
+   {name:"album_id",label:"Select Photo Album",type:"album_select",required:true},
+   {name:"image_files",label:"Select Photos",type:"multi_file",bucket:"images",required:true},
    {name:"caption",label:"Photo Caption",type:"text"},
    {name:"sort_order",label:"Display Order",type:"number"},
    {name:"is_published",label:"Publish on Website",type:"checkbox"}
@@ -225,6 +225,7 @@ let editingId=null;
 let rows=[];
 let videoUrlChanged=false;
 let autoThumbnail="";
+let galleryAlbums=[];
 
 function safe(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
@@ -333,7 +334,7 @@ async function loadRecords(){
  }
 
  $("records").innerHTML=rows.map(row=>{
-  const title=row.title||row.file_name||"Untitled";
+  const title=row.title||row.caption||row.file_name||"Gallery Photo";
   const status=current==="media_files"?"Media File":row.is_published?"Published":"Draft";
 
   return `<article class="item">
@@ -357,13 +358,32 @@ async function loadRecords(){
  });
 }
 
-function openEditor(id=null){
+async function openEditor(id=null){
  editingId=id;
  videoUrlChanged=false;
  autoThumbnail="";
 
  const config=sections[current];
  const row=rows.find(item=>item.id===id)||{};
+
+ if(current==="gallery_photos"){
+  const {data,error}=await db
+   .from("gallery_albums")
+   .select("id,title")
+   .order("created_at",{ascending:false});
+
+  if(error){
+   showNotice("অ্যালবাম লোড করা যায়নি: "+error.message,true);
+   return;
+  }
+
+  galleryAlbums=data||[];
+
+  if(!galleryAlbums.length){
+   showNotice("প্রথমে Photo Albums বিভাগ থেকে একটি অ্যালবাম তৈরি করো।",true);
+   return;
+  }
+ }
 
  $("formTitle").textContent=id?"Edit Item":"Add New Item";
 
@@ -374,6 +394,31 @@ function openEditor(id=null){
   if(field.type==="checkbox"){
    return `<div class="field ${full}">
     <label><input type="checkbox" name="${field.name}" ${value?"checked":""}>${safe(field.label)}</label>
+   </div>`;
+  }
+
+  if(field.type==="album_select"){
+   return `<div class="field full">
+    <label>${safe(field.label)}</label>
+    <select name="album_id" required>
+     <option value="">-- Select an Album --</option>
+     ${galleryAlbums.map(album=>
+      `<option value="${safe(album.id)}" ${value===album.id?"selected":""}>${safe(album.title)}</option>`
+     ).join("")}
+    </select>
+    <div class="hint">যে অ্যালবামে ছবিগুলো রাখতে চাও, সেটি নির্বাচন করো।</div>
+   </div>`;
+  }
+
+  if(field.type==="multi_file"){
+   return `<div class="field full">
+    <label>${safe(field.label)}</label>
+    <input type="file" name="image_files" accept="image/*" multiple ${field.required&&!id?"required":""}>
+    <div class="hint">
+     একসঙ্গে একাধিক ছবি নির্বাচন করতে পারবে।
+     ${id?"নতুন ছবি নির্বাচন করলে বর্তমান ছবিটি প্রতিস্থাপিত হবে।":""}
+    </div>
+    ${id&&row.image_url?`<div class="file-name">বর্তমান ছবিটি সংরক্ষিত আছে।</div>`:""}
    </div>`;
   }
 
@@ -513,6 +558,97 @@ async function saveRecord(event){
   const existing=rows.find(item=>item.id===editingId)||{};
   const payload={};
 
+  // Gallery Photos: একসঙ্গে একাধিক ছবি আপলোড
+  if(current==="gallery_photos"){
+
+   const albumId=form.elements.album_id.value;
+   const files=form.elements.image_files.files;
+   const caption=form.elements.caption.value.trim();
+   const sortInput=form.elements.sort_order.value;
+   const isPublished=form.elements.is_published.checked;
+
+   if(!albumId){
+    throw new Error("একটি অ্যালবাম নির্বাচন করো।");
+   }
+
+   if(!editingId&&!files.length){
+    throw new Error("অন্তত একটি ছবি নির্বাচন করো।");
+   }
+
+   const baseOrder=sortInput===""?0:Number(sortInput);
+
+   if(editingId){
+    const updateData={
+     album_id:albumId,
+     caption:caption||null,
+     sort_order:baseOrder,
+     is_published:isPublished
+    };
+
+    if(files.length){
+     if(files.length>1){
+      throw new Error("একটি ছবির Edit করতে একবারে একটি ছবি নির্বাচন করো।");
+     }
+
+     if(!files[0].type.startsWith("image/")){
+      throw new Error("শুধু ছবির ফাইল নির্বাচন করো।");
+     }
+
+     updateData.image_url=await uploadFile(files[0],"images");
+    }
+
+    const {error}=await db
+     .from("gallery_photos")
+     .update(updateData)
+     .eq("id",editingId);
+
+    if(error) throw error;
+
+   }else{
+
+    let uploadedCount=0;
+
+    for(let i=0;i<files.length;i++){
+
+     if(!files[i].type.startsWith("image/")){
+      throw new Error(files[i].name+" একটি ছবি নয়।");
+     }
+
+     const imageURL=await uploadFile(files[i],"images");
+
+     const {error}=await db
+      .from("gallery_photos")
+      .insert({
+       album_id:albumId,
+       image_url:imageURL,
+       caption:caption||null,
+       sort_order:baseOrder+i,
+       is_published:isPublished
+      });
+
+     if(error){
+      throw new Error("ছবি "+(i+1)+" সেভ হয়নি: "+error.message+
+       ". এর আগে "+uploadedCount+"টি ছবি সেভ হয়েছে।");
+     }
+
+     uploadedCount++;
+    }
+   }
+
+   showNotice(
+    editingId
+     ?"ছবিটি সফলভাবে আপডেট হয়েছে।"
+     :files.length+"টি ছবি সফলভাবে অ্যালবামে যোগ হয়েছে।"
+   );
+
+   $("editor").classList.remove("show");
+   editingId=null;
+
+   await loadRecords();
+   return;
+  }
+
+  // অন্যান্য সব বিভাগের সাধারণ Save ব্যবস্থা
   for(const field of config.fields){
    const input=form.elements[field.name];
    if(!input) continue;
@@ -557,6 +693,12 @@ async function saveRecord(event){
     }else{
      payload.thumbnail=existing.thumbnail||null;
     }
+   }
+   else if(field.type==="textarea"){
+    payload[field.name]=input.value||null;
+   }
+   else if(field.type==="select"){
+    payload[field.name]=input.value;
    }
    else if(field.type==="number"){
     payload[field.name]=input.value===""?0:Number(input.value);
