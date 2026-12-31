@@ -7,6 +7,63 @@
   <meta name="description" content="Robiul Islam Shakil - Broadcast, News Presentation and Voiceover Portfolio">
   <title>Broadcast | Robiul Islam Shakil</title>
   <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    .dynamic-section { margin-top: 55px; }
+    .dynamic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 25px;
+      margin-top: 30px;
+    }
+    .dynamic-card {
+      background: var(--card-bg, #fff);
+      border: 1px solid rgba(190, 160, 100, .2);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 5px 25px rgba(0,0,0,.05);
+    }
+    .dynamic-card-content { padding: 22px; }
+    .dynamic-card h3 { margin: 12px 0; }
+    .dynamic-card p { line-height: 1.8; }
+    .dynamic-media {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #111827;
+      display: block;
+      border: 0;
+    }
+    .dynamic-media video,
+    .dynamic-media iframe {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border: 0;
+    }
+    .dynamic-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .dynamic-media audio {
+      width: 100%;
+      margin-top: 15px;
+    }
+    .dynamic-link {
+      display: inline-block;
+      margin-top: 12px;
+      color: #b08d4b;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .loading-message, .empty-message {
+      padding: 25px;
+      text-align: center;
+      opacity: .75;
+      line-height: 1.8;
+    }
+    .error-message { color: #b45309; }
+  </style>
 </head>
 
 <body>
@@ -44,7 +101,17 @@
     <div class="container">
 
       <div class="section-heading">
-        <p class="eyebrow">MY BROADCAST WORK</p>
+        <p class="eyebrow">MY VIDEO PORTFOLIO</p>
+        <h2>Video Works</h2>
+        <p>সংবাদ উপস্থাপনা, ভিডিও কনটেন্ট ও অন্যান্য ভিডিও কাজ।</p>
+      </div>
+
+      <div id="videosContainer" class="dynamic-grid">
+        <p class="loading-message">ভিডিও লোড হচ্ছে...</p>
+      </div>
+
+      <div class="section-heading dynamic-section">
+        <p class="eyebrow">BROADCAST & PRESENTATION</p>
         <h2>Behind the Microphone</h2>
         <p>
           সংবাদ উপস্থাপনা থেকে ভয়েসওভার, কণ্ঠ ও উপস্থাপনার মাধ্যমে
@@ -52,45 +119,10 @@
         </p>
       </div>
 
-      <div class="card-grid">
-
-        <article class="work-card">
-          <div class="work-card-content">
-            <span class="card-category">News Presentation</span>
-            <h3>News Anchoring & Presentation</h3>
-            <p>
-              সংবাদ পাঠ ও উপস্থাপনার মাধ্যমে সমসাময়িক ঘটনাকে
-              স্পষ্ট, সাবলীল ও দায়িত্বশীলভাবে তুলে ধরার কাজ।
-            </p>
-            <a href="#" class="text-link">Watch Video ↗</a>
-          </div>
-        </article>
-
-        <article class="work-card">
-          <div class="work-card-content">
-            <span class="card-category">Voiceover</span>
-            <h3>News Voiceover</h3>
-            <p>
-              তিনটি গণমাধ্যমে সংবাদভিত্তিক ভয়েসওভার করার অভিজ্ঞতা।
-              কণ্ঠ, উচ্চারণ ও উপস্থাপনার স্বচ্ছতা বজায় রাখার কাজ।
-            </p>
-            <a href="#" class="text-link">Listen to Audio ↗</a>
-          </div>
-        </article>
-
-        <article class="work-card">
-          <div class="work-card-content">
-            <span class="card-category">Video Content</span>
-            <h3>Digital Video & Communication</h3>
-            <p>
-              ভিডিও কনটেন্ট, ক্যামেরার সামনে কথা বলা এবং
-              ডিজিটাল মাধ্যমে তথ্য উপস্থাপনার কাজ।
-            </p>
-            <a href="#" class="text-link">Watch Video ↗</a>
-          </div>
-        </article>
-
+      <div id="broadcastContainer" class="dynamic-grid">
+        <p class="loading-message">ব্রডকাস্ট কাজ লোড হচ্ছে...</p>
       </div>
+
     </div>
   </section>
 
@@ -131,6 +163,231 @@
     <p class="copyright">© 2026 Robiul Islam Shakil. All rights reserved.</p>
   </div>
 </footer>
+
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+const db = window.supabaseClient;
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+function safeURL(value) {
+  if (!value) return "";
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      return escapeHTML(url.href);
+    }
+  } catch (error) {}
+  return "";
+}
+
+function youtubeEmbed(url) {
+  if (!url) return "";
+
+  try {
+    const parsed = new URL(url);
+    let id = "";
+
+    if (parsed.hostname.includes("youtu.be")) {
+      id = parsed.pathname.slice(1);
+    } else if (
+      parsed.hostname.includes("youtube.com") ||
+      parsed.hostname.includes("youtube-nocookie.com")
+    ) {
+      if (parsed.pathname === "/watch") {
+        id = parsed.searchParams.get("v") || "";
+      } else {
+        const match = parsed.pathname.match(/\/(embed|shorts)\/([^/?]+)/);
+        if (match) id = match[2];
+      }
+    }
+
+    if (/^[a-zA-Z0-9_-]{11}$/.test(id)) {
+      return "https://www.youtube-nocookie.com/embed/" + id;
+    }
+  } catch (error) {}
+
+  return "";
+}
+
+function mediaHTML(url, thumbnail = "") {
+  const safe = safeURL(url);
+  if (!safe) return "";
+
+  const youtube = youtubeEmbed(url);
+
+  if (youtube) {
+    return `
+      <div class="dynamic-media">
+        <iframe src="${youtube}"
+          title="Video player"
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen>
+        </iframe>
+      </div>`;
+  }
+
+  const lower = url.toLowerCase().split("?")[0];
+
+  if (/\.(mp4|webm|ogg|mov|m4v)$/.test(lower)) {
+    return `
+      <div class="dynamic-media">
+        <video controls playsinline preload="metadata"
+          ${safeURL(thumbnail) ? `poster="${safeURL(thumbnail)}"` : ""}>
+          <source src="${safe}">
+        </video>
+      </div>`;
+  }
+
+  if (/\.(mp3|wav|m4a|aac|oga|opus)$/.test(lower)) {
+    return `
+      <div class="dynamic-card-content">
+        <audio controls preload="none" style="width:100%">
+          <source src="${safe}">
+        </audio>
+      </div>`;
+  }
+
+  if (safeURL(thumbnail)) {
+    return `
+      <div class="dynamic-media">
+        <a href="${safe}" target="_blank" rel="noopener noreferrer">
+          <img src="${safeURL(thumbnail)}" alt="Media thumbnail">
+        </a>
+      </div>`;
+  }
+
+  return "";
+}
+
+function emptyMessage(message) {
+  return `<p class="empty-message">${message}</p>`;
+}
+
+async function loadVideos() {
+  const container = document.getElementById("videosContainer");
+
+  const { data, error } = await db
+    .from("videos")
+    .select("*")
+    .eq("is_published", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Videos error:", error);
+    container.innerHTML = emptyMessage("ভিডিও লোড করা যাচ্ছে না। পরে আবার চেষ্টা করুন।");
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.innerHTML = emptyMessage("এখনো কোনো ভিডিও প্রকাশ করা হয়নি।");
+    return;
+  }
+
+  container.innerHTML = data.map(item => {
+    const title = escapeHTML(item.title || "Untitled");
+    const description = escapeHTML(item.description || "");
+    const category = escapeHTML(item.category || "Video");
+    const thumbnail = safeURL(item.thumbnail);
+    const videoURL = item.video_file || item.video_url;
+    const media = mediaHTML(videoURL, item.thumbnail);
+
+    const externalLink = safeURL(item.video_url);
+
+    return `
+      <article class="dynamic-card">
+        ${media || (thumbnail ? `
+          <div class="dynamic-media">
+            <img src="${thumbnail}" alt="${title}" loading="lazy">
+          </div>` : "")}
+        <div class="dynamic-card-content">
+          <span class="card-category">${category}</span>
+          <h3>${title}</h3>
+          <p>${description}</p>
+          ${externalLink && !youtubeEmbed(item.video_url) && !media ? `
+            <a class="dynamic-link" href="${externalLink}"
+               target="_blank" rel="noopener noreferrer">Watch Video ↗</a>
+          ` : ""}
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+async function loadBroadcasts() {
+  const container = document.getElementById("broadcastContainer");
+
+  const { data, error } = await db
+    .from("broadcasts")
+    .select("*")
+    .eq("is_published", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Broadcast error:", error);
+    container.innerHTML = emptyMessage("ব্রডকাস্ট কনটেন্ট লোড করা যাচ্ছে না। পরে আবার চেষ্টা করুন।");
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.innerHTML = emptyMessage("এখনো কোনো ব্রডকাস্ট কাজ প্রকাশ করা হয়নি।");
+    return;
+  }
+
+  container.innerHTML = data.map(item => {
+    const title = escapeHTML(item.title || "Untitled");
+    const description = escapeHTML(item.description || "");
+    const category = escapeHTML(item.category || "Broadcast");
+    const media = mediaHTML(item.media_url, item.thumbnail);
+    const external = safeURL(item.external_url);
+
+    return `
+      <article class="dynamic-card">
+        ${media}
+        <div class="dynamic-card-content">
+          <span class="card-category">${category}</span>
+          <h3>${title}</h3>
+          <p>${description}</p>
+          ${external ? `
+            <a class="dynamic-link" href="${external}"
+               target="_blank" rel="noopener noreferrer">
+              View / Listen ↗
+            </a>` : ""}
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+async function loadPortfolio() {
+  if (!db) {
+    document.getElementById("videosContainer").innerHTML =
+      emptyMessage("Supabase সংযোগ পাওয়া যায়নি।");
+    document.getElementById("broadcastContainer").innerHTML =
+      emptyMessage("Supabase সংযোগ পাওয়া যায়নি।");
+    return;
+  }
+
+  await Promise.all([
+    loadVideos(),
+    loadBroadcasts()
+  ]);
+}
+
+loadPortfolio();
+</script>
 
 </body>
 </html>
