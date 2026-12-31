@@ -5,9 +5,107 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Achievements and Recognition of Robiul Islam Shakil">
+  <meta name="theme-color" content="#101d2b">
   <title>Achievements | Robiul Islam Shakil</title>
   <link rel="stylesheet" href="css/style.css">
+
+  <style>
+    .achievement-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .achievement-card {
+      border: 1px solid var(--line);
+      background: #fff;
+      overflow: hidden;
+      transition: .25s;
+    }
+
+    .achievement-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-4px);
+    }
+
+    .achievement-image {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      display: block;
+      background: #f0f0f0;
+    }
+
+    .achievement-content {
+      padding: 25px;
+    }
+
+    .achievement-card .card-category {
+      display: inline-block;
+      margin-bottom: 12px;
+    }
+
+    .achievement-card h3 {
+      font-family: var(--bn-serif);
+      font-size: 19px;
+      line-height: 1.6;
+      color: var(--navy);
+      margin-bottom: 10px;
+    }
+
+    .achievement-organization {
+      font-size: 11px;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .achievement-description {
+      font-family: var(--bn);
+      font-size: 12px;
+      line-height: 2;
+      color: #626d75;
+      white-space: pre-line;
+    }
+
+    .achievement-date {
+      display: block;
+      margin-top: 16px;
+      padding-top: 13px;
+      border-top: 1px solid var(--line);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .achievement-status {
+      grid-column: 1 / -1;
+      padding: 35px 20px;
+      text-align: center;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-family: var(--bn);
+      font-size: 13px;
+      line-height: 2;
+    }
+
+    @media(max-width:800px) {
+      .achievement-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media(max-width:560px) {
+      .achievement-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .achievement-image {
+        height: 220px;
+      }
+    }
+  </style>
 </head>
+
 <body>
 
 <header class="site-header">
@@ -46,60 +144,12 @@
         <h2>Journey & Recognition</h2>
       </div>
 
-      <div class="card-grid">
-
-        <article class="info-card">
-          <span class="card-category">Journalism</span>
-          <h3>Asia Post</h3>
-          <p>
-            জাতীয় কবি কাজী নজরুল ইসলাম বিশ্ববিদ্যালয় প্রতিনিধি হিসেবে
-            সাংবাদিকতা ও ক্যাম্পাস সংবাদ কাভারেজের দায়িত্ব পালন।
-          </p>
-        </article>
-
-        <article class="info-card">
-          <span class="card-category">Professional Role</span>
-          <h3>The Next</h3>
-          <p>
-            দ্য নেক্সটে অ্যানালিস্ট হিসেবে কাজের অভিজ্ঞতা।
-          </p>
-        </article>
-
-        <article class="info-card">
-          <span class="card-category">Academic Achievement</span>
-          <h3>Departmental Merit</h3>
-          <p>
-            দ্বিতীয় সেমিস্টারে ৩.৯৫ সিজিপিএ অর্জন এবং বিভাগে প্রথম স্থান।
-          </p>
-        </article>
-
-        <article class="info-card">
-          <span class="card-category">Public Speaking</span>
-          <h3>Speaking & Debate</h3>
-          <p>
-            উপজেলা, জেলা ও বিশ্ববিদ্যালয় পর্যায়ে উপস্থিত বক্তৃতা,
-            বিতর্ক ও আবৃত্তিতে অংশগ্রহণ এবং পুরস্কার অর্জন।
-          </p>
-        </article>
-
-        <article class="info-card">
-          <span class="card-category">Broadcast</span>
-          <h3>News Voiceover</h3>
-          <p>
-            তিনটি গণমাধ্যমে সংবাদভিত্তিক ভয়েসওভার করার অভিজ্ঞতা।
-          </p>
-        </article>
-
-        <article class="info-card">
-          <span class="card-category">Content & Media</span>
-          <h3>Writing & Publication</h3>
-          <p>
-            জাতীয় সংবাদমাধ্যমে সংবাদ, ফিচার, কলাম ও মতামতধর্মী
-            লেখা প্রকাশের অভিজ্ঞতা।
-          </p>
-        </article>
-
+      <div class="achievement-grid" id="achievementGrid">
+        <div class="achievement-status">
+          অর্জন ও স্বীকৃতিগুলো লোড হচ্ছে...
+        </div>
       </div>
+
     </div>
   </section>
 
@@ -122,9 +172,129 @@
   <div class="container">
     <a class="logo" href="index.html">RIS<span>.</span></a>
     <p>Journalist & Writer Digital Archive</p>
-    <p class="copyright">© 2026 Robiul Islam Shakil. All rights reserved.</p>
+    <p class="copyright">© <span id="year"></span> Robiul Islam Shakil. All rights reserved.</p>
   </div>
 </footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+document.getElementById("year").textContent = new Date().getFullYear();
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+function formatDate(value) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toLocaleDateString("bn-BD", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+async function loadAchievements() {
+  const grid = document.getElementById("achievementGrid");
+
+  try {
+    if (!window.supabaseClient) {
+      throw new Error("Supabase client was not initialized.");
+    }
+
+    const { data, error } = await window.supabaseClient
+      .from("achievements")
+      .select("id,title,organization,description,achievement_date,image_url")
+      .eq("is_published", true)
+      .order("achievement_date", {
+        ascending: false,
+        nullsFirst: false
+      })
+      .order("created_at", {
+        ascending: false
+      });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      grid.innerHTML = `
+        <div class="achievement-status">
+          এখনো কোনো অর্জন বা স্বীকৃতি প্রকাশ করা হয়নি।
+          নতুন অর্জন যুক্ত হলে এখানে দেখা যাবে।
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = data.map(item => {
+      const title = escapeHTML(item.title);
+      const organization = escapeHTML(item.organization || "");
+      const description = escapeHTML(item.description || "");
+      const imageURL = escapeHTML(item.image_url || "");
+      const date = formatDate(item.achievement_date);
+
+      const imageHTML = imageURL
+        ? `<img class="achievement-image"
+                src="${imageURL}"
+                alt="${title}"
+                loading="lazy"
+                onerror="this.style.display='none'">`
+        : "";
+
+      return `
+        <article class="achievement-card">
+          ${imageHTML}
+
+          <div class="achievement-content">
+            <span class="card-category">Achievement</span>
+
+            <h3>${title}</h3>
+
+            ${organization
+              ? `<p class="achievement-organization">${organization}</p>`
+              : ""
+            }
+
+            ${description
+              ? `<p class="achievement-description">${description}</p>`
+              : ""
+            }
+
+            ${date
+              ? `<span class="achievement-date">${date}</span>`
+              : ""
+            }
+          </div>
+        </article>
+      `;
+    }).join("");
+
+  } catch (error) {
+    console.error("Achievements loading error:", error);
+
+    grid.innerHTML = `
+      <div class="achievement-status">
+        অর্জনগুলো এই মুহূর্তে লোড করা যাচ্ছে না।
+        অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।
+      </div>
+    `;
+  }
+}
+
+loadAchievements();
+</script>
 
 </body>
 </html>
