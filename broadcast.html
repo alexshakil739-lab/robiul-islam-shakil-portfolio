@@ -10,12 +10,14 @@
 
   <style>
     .dynamic-section { margin-top: 55px; }
+
     .dynamic-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
       gap: 25px;
       margin-top: 30px;
     }
+
     .dynamic-card {
       background: var(--card-bg, #fff);
       border: 1px solid rgba(190, 160, 100, .2);
@@ -23,32 +25,62 @@
       overflow: hidden;
       box-shadow: 0 5px 25px rgba(0,0,0,.05);
     }
+
     .dynamic-card-content { padding: 22px; }
     .dynamic-card h3 { margin: 12px 0; }
     .dynamic-card p { line-height: 1.8; }
+
     .dynamic-media {
       width: 100%;
       aspect-ratio: 16 / 9;
       background: #111827;
       display: block;
       border: 0;
+      overflow: hidden;
     }
+
     .dynamic-media video,
     .dynamic-media iframe {
       width: 100%;
       height: 100%;
       object-fit: contain;
       border: 0;
+      display: block;
     }
+
     .dynamic-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      display: block;
     }
+
     .dynamic-media audio {
       width: 100%;
       margin-top: 15px;
     }
+
+    .facebook-fallback {
+      padding: 12px 20px 18px;
+      border-top: 1px solid rgba(190, 160, 100, .15);
+    }
+
+    .facebook-fallback a {
+      display: block;
+      color: #b08d4b;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .facebook-fallback img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
     .dynamic-link {
       display: inline-block;
       margin-top: 12px;
@@ -56,13 +88,24 @@
       font-weight: 600;
       text-decoration: none;
     }
+
     .loading-message, .empty-message {
       padding: 25px;
       text-align: center;
       opacity: .75;
       line-height: 1.8;
     }
+
     .error-message { color: #b45309; }
+
+    @media (max-width: 600px) {
+      .dynamic-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .dynamic-card-content { padding: 18px; }
+    }
   </style>
 </head>
 
@@ -164,7 +207,6 @@
   </div>
 </footer>
 
-<!-- Supabase -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js"></script>
 
@@ -183,12 +225,15 @@ function escapeHTML(value) {
 
 function safeURL(value) {
   if (!value) return "";
+
   try {
     const url = new URL(value, window.location.origin);
+
     if (url.protocol === "https:" || url.protocol === "http:") {
       return escapeHTML(url.href);
     }
   } catch (error) {}
+
   return "";
 }
 
@@ -208,7 +253,10 @@ function youtubeEmbed(url) {
       if (parsed.pathname === "/watch") {
         id = parsed.searchParams.get("v") || "";
       } else {
-        const match = parsed.pathname.match(/\/(embed|shorts)\/([^/?]+)/);
+        const match = parsed.pathname.match(
+          /\/(embed|shorts|live)\/([^/?]+)/
+        );
+
         if (match) id = match[2];
       }
     }
@@ -221,52 +269,141 @@ function youtubeEmbed(url) {
   return "";
 }
 
+/* Facebook URL শনাক্ত করা */
+function isFacebookURL(url) {
+  if (!url) return false;
+
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+
+    return (
+      hostname === "facebook.com" ||
+      hostname.endsWith(".facebook.com") ||
+      hostname === "fb.watch"
+    );
+  } catch (error) {
+    return false;
+  }
+}
+
+/* Facebook Embedded Video Player */
+function facebookEmbed(url) {
+  if (!isFacebookURL(url)) return "";
+
+  const safe = safeURL(url);
+  if (!safe) return "";
+
+  const embedURL =
+    "https://www.facebook.com/plugins/video.php?href=" +
+    encodeURIComponent(url) +
+    "&show_text=false&width=500";
+
+  return `
+    <div class="dynamic-media">
+      <iframe
+        src="${escapeHTML(embedURL)}"
+        title="Facebook Video Player"
+        loading="lazy"
+        scrolling="no"
+        allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+        allowfullscreen>
+      </iframe>
+    </div>
+  `;
+}
+
+/* Facebook Embed-এর বিকল্প কভার */
+function facebookFallback(url, thumbnail) {
+  if (!isFacebookURL(url)) return "";
+
+  const safe = safeURL(url);
+  const image = safeURL(thumbnail);
+
+  if (!safe) return "";
+
+  return `
+    <div class="facebook-fallback">
+      <a href="${safe}"
+         target="_blank"
+         rel="noopener noreferrer">
+
+        ${image ? `
+          <img src="${image}"
+               alt="Facebook video cover"
+               loading="lazy">
+        ` : ""}
+
+        Facebook-এ ভিডিওটি দেখুন ↗
+      </a>
+    </div>
+  `;
+}
+
+/* সব ধরনের মিডিয়া প্রদর্শন */
 function mediaHTML(url, thumbnail = "") {
   const safe = safeURL(url);
   if (!safe) return "";
 
   const youtube = youtubeEmbed(url);
 
+  /* YouTube */
   if (youtube) {
     return `
       <div class="dynamic-media">
-        <iframe src="${youtube}"
-          title="Video player"
+        <iframe
+          src="${youtube}"
+          title="YouTube Video Player"
           loading="lazy"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowfullscreen>
         </iframe>
-      </div>`;
+      </div>
+    `;
+  }
+
+  /* Facebook */
+  if (isFacebookURL(url)) {
+    return facebookEmbed(url);
   }
 
   const lower = url.toLowerCase().split("?")[0];
 
+  /* Direct Video File */
   if (/\.(mp4|webm|ogg|mov|m4v)$/.test(lower)) {
+    const poster = safeURL(thumbnail);
+
     return `
       <div class="dynamic-media">
         <video controls playsinline preload="metadata"
-          ${safeURL(thumbnail) ? `poster="${safeURL(thumbnail)}"` : ""}>
+          ${poster ? `poster="${poster}"` : ""}>
           <source src="${safe}">
         </video>
-      </div>`;
+      </div>
+    `;
   }
 
+  /* Audio File */
   if (/\.(mp3|wav|m4a|aac|oga|opus)$/.test(lower)) {
     return `
       <div class="dynamic-card-content">
         <audio controls preload="none" style="width:100%">
           <source src="${safe}">
         </audio>
-      </div>`;
+      </div>
+    `;
   }
 
-  if (safeURL(thumbnail)) {
+  /* অন্য লিংকের জন্য কভার */
+  const image = safeURL(thumbnail);
+
+  if (image) {
     return `
       <div class="dynamic-media">
         <a href="${safe}" target="_blank" rel="noopener noreferrer">
-          <img src="${safeURL(thumbnail)}" alt="Media thumbnail">
+          <img src="${image}" alt="Media thumbnail" loading="lazy">
         </a>
-      </div>`;
+      </div>
+    `;
   }
 
   return "";
@@ -276,6 +413,7 @@ function emptyMessage(message) {
   return `<p class="empty-message">${message}</p>`;
 }
 
+/* ভিডিও লোড */
 async function loadVideos() {
   const container = document.getElementById("videosContainer");
 
@@ -287,12 +425,16 @@ async function loadVideos() {
 
   if (error) {
     console.error("Videos error:", error);
-    container.innerHTML = emptyMessage("ভিডিও লোড করা যাচ্ছে না। পরে আবার চেষ্টা করুন।");
+    container.innerHTML = emptyMessage(
+      "ভিডিও লোড করা যাচ্ছে না। পরে আবার চেষ্টা করুন।"
+    );
     return;
   }
 
   if (!data || data.length === 0) {
-    container.innerHTML = emptyMessage("এখনো কোনো ভিডিও প্রকাশ করা হয়নি।");
+    container.innerHTML = emptyMessage(
+      "এখনো কোনো ভিডিও প্রকাশ করা হয়নি।"
+    );
     return;
   }
 
@@ -300,32 +442,47 @@ async function loadVideos() {
     const title = escapeHTML(item.title || "Untitled");
     const description = escapeHTML(item.description || "");
     const category = escapeHTML(item.category || "Video");
-    const thumbnail = safeURL(item.thumbnail);
+
     const videoURL = item.video_file || item.video_url;
-    const media = mediaHTML(videoURL, item.thumbnail);
+    const thumbnail = item.thumbnail || "";
+
+    const media = mediaHTML(videoURL, thumbnail);
+
+    const facebookCover = facebookFallback(videoURL, thumbnail);
 
     const externalLink = safeURL(item.video_url);
 
     return `
       <article class="dynamic-card">
-        ${media || (thumbnail ? `
-          <div class="dynamic-media">
-            <img src="${thumbnail}" alt="${title}" loading="lazy">
-          </div>` : "")}
+
+        ${media}
+
+        ${facebookCover}
+
         <div class="dynamic-card-content">
           <span class="card-category">${category}</span>
           <h3>${title}</h3>
           <p>${description}</p>
-          ${externalLink && !youtubeEmbed(item.video_url) && !media ? `
-            <a class="dynamic-link" href="${externalLink}"
-               target="_blank" rel="noopener noreferrer">Watch Video ↗</a>
+
+          ${externalLink &&
+            !youtubeEmbed(item.video_url) &&
+            !isFacebookURL(item.video_url) &&
+            !media ? `
+            <a class="dynamic-link"
+               href="${externalLink}"
+               target="_blank"
+               rel="noopener noreferrer">
+              Watch Video ↗
+            </a>
           ` : ""}
         </div>
+
       </article>
     `;
   }).join("");
 }
 
+/* ব্রডকাস্ট কনটেন্ট লোড */
 async function loadBroadcasts() {
   const container = document.getElementById("broadcastContainer");
 
@@ -337,12 +494,19 @@ async function loadBroadcasts() {
 
   if (error) {
     console.error("Broadcast error:", error);
-    container.innerHTML = emptyMessage("ব্রডকাস্ট কনটেন্ট লোড করা যাচ্ছে না। পরে আবার চেষ্টা করুন।");
+
+    container.innerHTML = emptyMessage(
+      "ব্রডকাস্ট কনটেন্ট লোড করা যাচ্ছে না। পরে আবার চেষ্টা করুন।"
+    );
+
     return;
   }
 
   if (!data || data.length === 0) {
-    container.innerHTML = emptyMessage("এখনো কোনো ব্রডকাস্ট কাজ প্রকাশ করা হয়নি।");
+    container.innerHTML = emptyMessage(
+      "এখনো কোনো ব্রডকাস্ট কাজ প্রকাশ করা হয়নি।"
+    );
+
     return;
   }
 
@@ -350,33 +514,52 @@ async function loadBroadcasts() {
     const title = escapeHTML(item.title || "Untitled");
     const description = escapeHTML(item.description || "");
     const category = escapeHTML(item.category || "Broadcast");
+
     const media = mediaHTML(item.media_url, item.thumbnail);
+
+    const facebookCover = facebookFallback(
+      item.media_url,
+      item.thumbnail
+    );
+
     const external = safeURL(item.external_url);
 
     return `
       <article class="dynamic-card">
+
         ${media}
+
+        ${facebookCover}
+
         <div class="dynamic-card-content">
           <span class="card-category">${category}</span>
           <h3>${title}</h3>
           <p>${description}</p>
+
           ${external ? `
-            <a class="dynamic-link" href="${external}"
-               target="_blank" rel="noopener noreferrer">
+            <a class="dynamic-link"
+               href="${external}"
+               target="_blank"
+               rel="noopener noreferrer">
               View / Listen ↗
-            </a>` : ""}
+            </a>
+          ` : ""}
         </div>
+
       </article>
     `;
   }).join("");
 }
 
+/* পোর্টফোলিও চালু */
 async function loadPortfolio() {
   if (!db) {
     document.getElementById("videosContainer").innerHTML =
       emptyMessage("Supabase সংযোগ পাওয়া যায়নি।");
+
     document.getElementById("broadcastContainer").innerHTML =
       emptyMessage("Supabase সংযোগ পাওয়া যায়নি।");
+
     return;
   }
 
