@@ -56,6 +56,9 @@ button{cursor:pointer}
 .empty{padding:25px;text-align:center;color:#7c8790;line-height:1.5}
 .file-name{font-size:12px;color:#6d7881;margin-top:6px;overflow-wrap:anywhere}
 .thumbnail-preview{display:block;max-width:260px;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-top:10px;background:#e9edf0;border:1px solid #ddd}
+.extract-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.extract-btn{background:#172b3d;color:#e5c68b;border:0;border-radius:7px;padding:10px 14px;font-weight:bold}
+.extract-btn:disabled{opacity:.6;cursor:wait}
 @media(max-width:600px){
  .layout{padding:17px 11px}
  .panel{padding:13px}
@@ -131,7 +134,7 @@ const sections = {
    {name:"publication_name",label:"Publication Name",type:"text"},
    {name:"external_url",label:"External Publication URL",type:"url"},
    {name:"publication_date",label:"Publication Date",type:"date"},
-   {name:"cover_image",label:"Cover Image",type:"file",bucket:"covers"},
+   {name:"cover_image",label:"Cover Image",type:"article_cover",full:true},
    {name:"is_external",label:"External Link Only",type:"checkbox"},
    {name:"is_published",label:"Publish on Website",type:"checkbox"}
   ]
@@ -226,6 +229,8 @@ let rows=[];
 let videoUrlChanged=false;
 let autoThumbnail="";
 let galleryAlbums=[];
+let articleUrlChanged=false;
+let autoArticleCover="";
 
 function safe(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
@@ -241,6 +246,15 @@ function showNotice(message,isError=false){
 function clearNotice(){
  $("notice").className="";
  $("notice").textContent="";
+}
+
+function validImageURL(value){
+ try{
+  const url=new URL(value);
+  return url.protocol==="https:"||url.protocol==="http:";
+ }catch(error){
+  return false;
+ }
 }
 
 function detectYouTubeThumbnail(url){
@@ -304,6 +318,8 @@ function switchSection(key){
  editingId=null;
  videoUrlChanged=false;
  autoThumbnail="";
+ articleUrlChanged=false;
+ autoArticleCover="";
  $("editor").classList.remove("show");
  clearNotice();
  $("sectionTitle").textContent=sections[key].title;
@@ -362,6 +378,8 @@ async function openEditor(id=null){
  editingId=id;
  videoUrlChanged=false;
  autoThumbnail="";
+ articleUrlChanged=false;
+ autoArticleCover="";
 
  const config=sections[current];
  const row=rows.find(item=>item.id===id)||{};
@@ -422,6 +440,25 @@ async function openEditor(id=null){
    </div>`;
   }
 
+  if(field.type==="article_cover"){
+   return `<div class="field full">
+    <label>${safe(field.label)} (Optional)</label>
+    <div class="hint">
+     প্রথমে External Publication URL দাও। তারপর নিচের বাটনে চাপলে প্রকাশনার Cover Image খোঁজা হবে।
+     স্বয়ংক্রিয়ভাবে পাওয়া ছবির লিংক ব্যবহার হবে, Supabase Storage-এ আপলোড হবে না।
+    </div>
+    <div class="extract-row">
+     <button type="button" class="extract-btn" id="extractArticleImageBtn">ছবি খুঁজুন</button>
+    </div>
+    <div class="hint" id="articleCoverStatus">কোনো Cover Image না দিলেও Article সেভ করা যাবে।</div>
+    <input type="file" name="article_cover_file" accept="image/*" style="margin-top:12px">
+    <div class="hint">স্বয়ংক্রিয়ভাবে ছবি না পাওয়া গেলে নিজের ছবি নির্বাচন করতে পারো।</div>
+    <img id="articleCoverPreview" class="thumbnail-preview"
+      src="${safe(value)}" alt="Article cover preview"
+      style="${value?"":"display:none"}">
+   </div>`;
+  }
+
   if(field.type==="file"){
    return `<div class="field ${full}">
     <label>${safe(field.label)}</label>
@@ -473,8 +510,98 @@ async function openEditor(id=null){
   setupVideoFields(row);
  }
 
+ if(current==="articles"){
+  setupArticleCover(row);
+ }
+
  $("editor").classList.add("show");
  $("editor").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function setupArticleCover(row){
+ const form=$("recordForm");
+ const urlInput=form.elements.external_url;
+ const fileInput=form.elements.article_cover_file;
+ const preview=$("articleCoverPreview");
+ const status=$("articleCoverStatus");
+ const extractButton=$("extractArticleImageBtn");
+
+ if(urlInput){
+  urlInput.addEventListener("input",()=>{
+   articleUrlChanged=true;
+   autoArticleCover="";
+   preview.removeAttribute("src");
+   preview.style.display="none";
+   status.textContent="Publication URL পরিবর্তন হয়েছে। নতুন ছবি খুঁজে নাও।";
+  });
+ }
+
+ fileInput.addEventListener("change",()=>{
+  const file=fileInput.files[0];
+  if(!file) return;
+
+  if(!file.type.startsWith("image/")){
+   showNotice("শুধু ছবির ফাইল নির্বাচন করো।",true);
+   fileInput.value="";
+   return;
+  }
+
+  preview.src=URL.createObjectURL(file);
+  preview.style.display="block";
+  status.textContent="নিজের আপলোড করা ছবি ব্যবহার করা হবে।";
+ });
+
+ extractButton.addEventListener("click",async()=>{
+  const url=urlInput?urlInput.value.trim():"";
+
+  if(!url){
+   showNotice("প্রথমে External Publication URL দাও।",true);
+   return;
+  }
+
+  if(!validImageURL(url)){
+   showNotice("সঠিক HTTP বা HTTPS Publication URL দাও।",true);
+   return;
+  }
+
+  extractButton.disabled=true;
+  extractButton.textContent="ছবি খোঁজা হচ্ছে...";
+  status.textContent="প্রকাশনার ওয়েবসাইট থেকে Cover Image খোঁজা হচ্ছে...";
+
+  try{
+   const {data,error}=await db.functions.invoke(
+    "extract-article-image",
+    {body:{url:url}}
+   );
+
+   if(error) throw error;
+
+   if(!data||data.success!==true||!data.image_url){
+    throw new Error(data?.message||"এই লিংকে Cover Image পাওয়া যায়নি।");
+   }
+
+   if(!validImageURL(data.image_url)){
+    throw new Error("প্রাপ্ত ছবির লিংকটি সঠিক নয়।");
+   }
+
+   autoArticleCover=data.image_url;
+   articleUrlChanged=true;
+
+   preview.src=data.image_url;
+   preview.style.display="block";
+   status.textContent="Cover Image পাওয়া গেছে। ছবিটি Supabase Storage-এ আপলোড হবে না।";
+
+   showNotice("প্রকাশনা থেকে Cover Image পাওয়া গেছে।");
+
+  }catch(error){
+   autoArticleCover="";
+   status.textContent="স্বয়ংক্রিয়ভাবে ছবি পাওয়া যায়নি। চাইলে নিজের ছবি আপলোড করতে পারো অথবা Cover Image ছাড়াই সেভ করতে পারো।";
+   showNotice("ছবি পাওয়া যায়নি: "+(error.message||"অনুগ্রহ করে আবার চেষ্টা করো।"),true);
+  }finally{
+   extractButton.disabled=false;
+   extractButton.textContent="ছবি খুঁজুন";
+  }
+ });
 }
 
 function setupVideoFields(row){
@@ -648,9 +775,33 @@ async function saveRecord(event){
    return;
   }
 
-  // অন্যান্য সব বিভাগের সাধারণ Save ব্যবস্থা
+  // অন্যান্য বিভাগের সাধারণ Save ব্যবস্থা
   for(const field of config.fields){
    const input=form.elements[field.name];
+
+   if(field.type==="article_cover"){
+    const manualFile=form.elements.article_cover_file.files[0];
+
+    if(manualFile){
+     if(!manualFile.type.startsWith("image/")){
+      throw new Error("শুধু ছবির ফাইল নির্বাচন করো।");
+     }
+
+     payload.cover_image=await uploadFile(manualFile,"covers");
+
+    }else if(autoArticleCover){
+     payload.cover_image=autoArticleCover;
+
+    }else if(articleUrlChanged){
+     payload.cover_image=null;
+
+    }else{
+     payload.cover_image=existing.cover_image||null;
+    }
+
+    continue;
+   }
+
    if(!input) continue;
 
    if(field.type==="checkbox"){
@@ -768,6 +919,8 @@ async function saveRecord(event){
   editingId=null;
   videoUrlChanged=false;
   autoThumbnail="";
+  articleUrlChanged=false;
+  autoArticleCover="";
   await loadRecords();
 
  }catch(error){
@@ -833,6 +986,8 @@ $("cancelBtn").addEventListener("click",()=>{
  editingId=null;
  videoUrlChanged=false;
  autoThumbnail="";
+ articleUrlChanged=false;
+ autoArticleCover="";
 });
 
 $("recordForm").addEventListener("submit",saveRecord);
