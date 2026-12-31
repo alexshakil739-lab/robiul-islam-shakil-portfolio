@@ -28,6 +28,16 @@
 
 .publication-card h2{font-family:var(--bn-serif);font-size:21px;line-height:1.7;color:var(--navy);margin:17px 0}
 
+.article-title-link{
+color:var(--navy);
+text-decoration:none;
+transition:.2s;
+}
+
+.article-title-link:hover{
+color:var(--gold);
+}
+
 .publication-card .description{font-family:var(--bn);font-size:12px;color:var(--muted);line-height:1.9}
 
 .publication-meta{border-top:1px solid var(--line);padding-top:15px;margin-top:auto;color:var(--muted);font-size:10px}
@@ -96,7 +106,7 @@ color:var(--muted);
 </h2>
 
 <p>
-বিভিন্ন জাতীয় পত্রিকা ও গণমাধ্যমে প্রকাশিত সংবাদ, ফিচার, কলাম এবং বিশ্লেষণধর্মী লেখার নির্বাচিত সংগ্রহ। প্রতিটি লেখার মূল প্রকাশনা দেখতে সংশ্লিষ্ট লিংকে প্রবেশ করুন।
+বিভিন্ন জাতীয় পত্রিকা ও গণমাধ্যমে প্রকাশিত সংবাদ, ফিচার, কলাম এবং বিশ্লেষণধর্মী লেখার নির্বাচিত সংগ্রহ। প্রতিটি লেখার শিরোনামে ক্লিক করে সম্পূর্ণ লেখা পড়তে পারবেন।
 </p>
 </div>
 
@@ -130,10 +140,7 @@ color:var(--muted);
 </div>
 </footer>
 
-<!-- Supabase Library -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<!-- Supabase Configuration -->
 <script src="js/supabase.js"></script>
 
 <script>
@@ -157,7 +164,7 @@ menuBtn.textContent = "☰";
 // Current year
 document.getElementById("year").textContent = new Date().getFullYear();
 
-// Publication category names
+// Category names
 function getCategoryName(category) {
 const categories = {
 news: "NEWS & REPORTS",
@@ -179,7 +186,7 @@ return String(value ?? "").replace(/[&<>"']/g, char => ({
 })[char]);
 }
 
-// Format publication date
+// Format date
 function formatDate(date) {
 if (!date) return "Date not specified";
 
@@ -194,20 +201,22 @@ year: "numeric"
 });
 }
 
-// Validate external link
+// Validate external URL
 function validUrl(url) {
 try {
 const parsed = new URL(url);
+
 if (parsed.protocol === "https:" || parsed.protocol === "http:") {
 return parsed.href;
 }
+
 return "";
 } catch {
 return "";
 }
 }
 
-// Load publications from Supabase
+// Load publications
 async function loadPublications() {
 
 const list = document.getElementById("publicationList");
@@ -248,9 +257,14 @@ card.dataset.category = article.category || "news";
 const category = getCategoryName(article.category || "news");
 
 const title = safe(article.title);
-const excerpt = safe(article.excerpt || "এই লেখার বিস্তারিত বিবরণ শিগগিরই যুক্ত করা হবে।");
 
-const publication = safe(article.publication_name || "Independent Publication");
+const excerpt = safe(
+article.excerpt || "এই লেখার বিস্তারিত বিবরণ শিগগিরই যুক্ত করা হবে।"
+);
+
+const publication = safe(
+article.publication_name || "Independent Publication"
+);
 
 const date = formatDate(article.publication_date);
 
@@ -259,7 +273,12 @@ const link = validUrl(article.external_url);
 card.innerHTML = `
 <span class="category">${safe(category)}</span>
 
-<h2>${title}</h2>
+<h2>
+<a class="article-title-link"
+href="article.html?id=${encodeURIComponent(article.id)}">
+${title}
+</a>
+</h2>
 
 <p class="description">${excerpt}</p>
 
@@ -324,7 +343,7 @@ applyFilter(btn.dataset.filter);
 
 });
 
-// Start loading
+// Start
 loadPublications();
 
 </script>
